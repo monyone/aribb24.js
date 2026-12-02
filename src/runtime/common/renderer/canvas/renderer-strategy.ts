@@ -40,8 +40,8 @@ export const clear = (context: CanvasRenderingContext2D | OffscreenCanvasRenderi
 
   // clear
   context.clearRect(
-    (state.margin[0] + (state.position[0] + 0)  -                          0) * magnification[0],
-    (state.margin[1] + (state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1],
+    ((state.position[0] + 0) -                           0) * magnification[0],
+    ((state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1],
     ARIBB24Parser.box(state)[0] * magnification[0],
     ARIBB24Parser.box(state)[1] * magnification[1]
   );
@@ -53,8 +53,8 @@ export const renderBackground = (context: CanvasRenderingContext2D | OffscreenCa
   // background
   context.fillStyle = rendererOption.color.background ?? colortable[state.background];
   context.fillRect(
-    (state.margin[0] + (state.position[0] + 0)  -                          0) * magnification[0],
-    (state.margin[1] + (state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1],
+    ((state.position[0] + 0)  -                          0) * magnification[0],
+    ((state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1],
     ARIBB24Parser.box(state)[0] * magnification[0],
     ARIBB24Parser.box(state)[1] * magnification[1],
   );
@@ -63,8 +63,8 @@ export const renderBackground = (context: CanvasRenderingContext2D | OffscreenCa
 export const renderHighlight = (context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, token: ARIBB24CharacterParsedToken | ARIBB24DRCSParsedToken, magnification: [number, number], info: CaptionAssociationInformation,rendererOption: CanvasRendererOption): void => {
   const { state, option } = token;
 
-  const x = (state.margin[0] + (state.position[0] + 0) +                           0) * magnification[0];
-  const y = (state.margin[1] + (state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1];
+  const x = ((state.position[0] + 0) +                           0) * magnification[0];
+  const y = ((state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1];
   context.translate(x, y);
   context.scale(magnification[0], magnification[1]);
   context.fillStyle = rendererOption.color.foreground ?? colortable[state.foreground];
@@ -90,8 +90,8 @@ export const renderUnderline = (context: CanvasRenderingContext2D | OffscreenCan
 
   if (!state.underline) { return; }
 
-  const x = (state.margin[0] + (state.position[0] + 0) +                           0) * magnification[0];
-  const y = (state.margin[1] + (state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1];
+  const x = ((state.position[0] + 0) +                           0) * magnification[0];
+  const y = ((state.position[1] + 1) - ARIBB24Parser.box(state)[1]) * magnification[1];
   context.translate(x, y);
   context.scale(magnification[0], magnification[1]);
   context.fillStyle = rendererOption.color.foreground ?? colortable[state.foreground];
@@ -124,8 +124,8 @@ export const renderCharacter = (context: CanvasRenderingContext2D | OffscreenCan
 
   // if embedded glyph, use
   if (rendererOption.replace.glyph.has(character)) {
-    const start_x = Math.floor((state.margin[0] + (state.position[0] + 0) +                           0 + ARIBB24Parser.offset(state)[0]) * magnification[0]);
-    const start_y = Math.floor((state.margin[1] + (state.position[1] + 1) - ARIBB24Parser.box(state)[1] + ARIBB24Parser.offset(state)[1]) * magnification[1]);
+    const start_x = Math.floor(((state.position[0] + 0) +                           0 + ARIBB24Parser.offset(state)[0]) * magnification[0]);
+    const start_y = Math.floor(((state.position[1] + 1) - ARIBB24Parser.box(state)[1] + ARIBB24Parser.offset(state)[1]) * magnification[1]);
     context.translate(start_x, start_y);
 
     const { viewBox, path } = rendererOption.replace.glyph.get(character)!
@@ -154,8 +154,8 @@ export const renderCharacter = (context: CanvasRenderingContext2D | OffscreenCan
   }
 
   // move
-  const center_x = Math.floor((state.margin[0] + (state.position[0] + 0) + ARIBB24Parser.box(state)[0] / 2) * magnification[0]);
-  const center_y = Math.floor((state.margin[1] + (state.position[1] + 1) - ARIBB24Parser.box(state)[1] / 2) * magnification[1]);
+  const center_x = Math.floor(((state.position[0] + 0) + ARIBB24Parser.box(state)[0] / 2) * magnification[0]);
+  const center_y = Math.floor(((state.position[1] + 1) - ARIBB24Parser.box(state)[1] / 2) * magnification[1]);
   context.translate(center_x, center_y);
 
   // detect
@@ -187,8 +187,8 @@ const renderDRCSInternal = (context: CanvasRenderingContext2D | OffscreenCanvasR
   const { state, option, width, height, depth, binary } = token;
   const uint8 = new Uint8Array(binary);
 
-  const start_x = (state.margin[0] + state.position[0] + (0 -                           0 + ARIBB24Parser.offset(state)[0])) * magnification[0];
-  const start_y = (state.margin[1] + state.position[1] + (1 - ARIBB24Parser.box(state)[1] + ARIBB24Parser.offset(state)[1])) * magnification[1];
+  const start_x = (state.position[0] + (0 -                           0 + ARIBB24Parser.offset(state)[0])) * magnification[0];
+  const start_y = (state.position[1] + (1 - ARIBB24Parser.box(state)[1] + ARIBB24Parser.offset(state)[1])) * magnification[1];
   context.translate(start_x, start_y);
   context.scale(option.magnification * magnification[0], option.magnification * magnification[1]);
 

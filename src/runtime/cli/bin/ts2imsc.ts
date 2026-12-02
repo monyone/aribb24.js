@@ -64,10 +64,15 @@ const imageByCanvas = (begin: number, end: number, id: string, tokens: ARIBB24Pa
   let found = false;
   for (const token of tokens) {
     if (token.tag === 'ClearScreen') { continue; }
-    sx = Math.min(sx, token.state.margin[0] + token.state.position[0]);
-    sy = Math.min(sy, token.state.margin[1] + token.state.position[1] - ARIBB24Parser.box(token.state)[1]);
-    dx = Math.max(dx, token.state.margin[0] + token.state.position[0] + ARIBB24Parser.box(token.state)[0]);
-    dy = Math.max(dy, token.state.margin[1] + token.state.position[1]);
+
+    // 今のところ文字スーパーを描画しないので Bitmap は非対応
+    // Bitmap は共通ロジックにないので、追加するなら別途考える
+    if (token.tag === 'Bitmap') { continue; }
+
+    sx = Math.min(sx, token.state.position[0]);
+    sy = Math.min(sy, token.state.position[1] - ARIBB24Parser.box(token.state)[1]);
+    dx = Math.max(dx, token.state.position[0] + ARIBB24Parser.box(token.state)[0]);
+    dy = Math.max(dy, token.state.position[1]);
     found = true;
   }
   if (!found) { return null; }
@@ -110,19 +115,29 @@ const imageByCanvas = (begin: number, end: number, id: string, tokens: ARIBB24Pa
 }
 
 const imageBySVG = (begin: number, end: number, id: string, tokens: ARIBB24ParsedToken[], info: CaptionAssociationInformation, option: SVGRendererOption): IMSCData | null => {
-  const svg = svgRender(tokens, info, option);
+  const svg = svgRender(tokens, info, option, true);
 
   let sx = Number.POSITIVE_INFINITY, sy = Number.POSITIVE_INFINITY, dx = 0, dy = 0;
   let found = false;
   for (const token of tokens) {
     if (token.tag === 'ClearScreen') { continue; }
-    sx = Math.min(sx, token.state.margin[0]);
-    sy = Math.min(sy, token.state.margin[1]);
-    dx = Math.max(dx, token.state.margin[0] + token.state.area[0]);
-    dy = Math.max(dy, token.state.margin[1] + token.state.area[1]);
+
+    // 今のところ文字スーパーを描画しないので Bitmap は非対応
+    // Bitmap は共通ロジックにないので、追加するなら別途考える
+    if (token.tag === 'Bitmap') { continue; }
+
+    sx = Math.min(sx, token.state.position[0] + 0);
+    sy = Math.min(sy, token.state.position[1] + 1 - ARIBB24Parser.box(token.state)[1]);
+    dx = Math.max(dx, token.state.position[0] + 0 + ARIBB24Parser.box(token.state)[0]);
+    dy = Math.max(dy, token.state.position[1] + 1);
     found = true;
   }
   if (!found) { return null; }
+
+  // SVG は Plane 全体に描画されるので、描画内容の範囲だけを切り出す
+  svg.attributes['viewBox'] = `${sx} ${sy} ${dx - sx} ${dy - sy}`;
+  svg.attributes['width'] = `${dx - sx}`;
+  svg.attributes['height'] = `${dy - sy}`;
 
   const images: [number, number, number, number, string][] = [];
   {

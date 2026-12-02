@@ -110,7 +110,7 @@ export const DecodedBitmap = {
 
 export type ARIBB24BrowserToken = Exclude<ARIBB24Token, ARIBB24BitmapToken> | DecodedBitmap;
 
-export type ARIBB24BrowserBitmapParsedToken = ARIBB24CommonParsedToken & Omit<DecodedBitmap, 'tag'> & {
+export type ARIBB24BrowserBitmapParsedToken = ARIBB24CommonParsedToken<ARIBB24ParserState> & Omit<DecodedBitmap, 'tag'> & {
   tag: 'Bitmap';
 };
 export const ARIBB24BrowserBitmapParsedToken = {

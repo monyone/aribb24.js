@@ -1,4 +1,4 @@
-import { ARIBB24BitmapParsedToken, ARIBB24CharacterParsedToken, ARIBB24CommonParsedToken, ARIBB24DRCSParsedToken, ARIBB24ParsedToken, ARIBB24Parser, ARIBB24ParserOption, ARIBB24ParserState } from "../../../../lib/parser/parser";
+import { ARIBB24BitmapParsedToken, ARIBB24CharacterParsedToken, ARIBB24DRCSParsedToken, ARIBB24ParsedToken, ARIBB24Parser, ARIBB24ParserOption, ARIBB24ParserState } from "../../../../lib/parser/parser";
 import { ARIBB24FlashingControlType } from "../../../../lib/tokenizer/token";
 import colortable from "../../colortable";
 import halfwidth from "../../halfwidth";
@@ -39,18 +39,13 @@ export const serializeSVG = (node: SVGNode, depth: number = 0): string => {
 
 export default (tokens: ARIBB24ParsedToken[], info: CaptionAssociationInformation, rendererOption: SVGRendererOption, enclosure?: boolean): Exclude<SVGNode, string> => {
   const target = SVGNode.from('http://www.w3.org/2000/svg', 'svg');
-  const buffer = SVGNode.from('http://www.w3.org/2000/svg', 'svg');
+  const buffer = SVGNode.from('http://www.w3.org/2000/svg', 'g');
   const fg_groups: SVGNode[] = [];
   const bitmap_groups: SVGNode[] = [];
   const bg_paths = new Map<string, string>();
 
   for (const token of tokens) {
     target.attributes['viewBox'] = `0 0 ${token.state.plane[0]} ${token.state.plane[1]}`;
-    buffer.attributes['viewBox'] = `0 0 ${token.state.area[0]} ${token.state.area[1]}`;
-    buffer.attributes['x'] = `${token.state.margin[0]}`;
-    buffer.attributes['y'] = `${token.state.margin[1]}`;
-    buffer.attributes['width'] = `${token.state.area[0]}`;
-    buffer.attributes['height'] = `${token.state.area[1]}`;
 
     switch (token.tag) {
       case 'Character': {

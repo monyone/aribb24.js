@@ -1,4 +1,4 @@
-import { ARIBB24Parser, ARIBB24CharacterParsedToken, ARIBB24ParserOption, ARIBB24ParserState, initialState, ARIBB24_CHARACTER_SIZE, ARIBB24ClearScreenParsedToken, ARIBB24DRCSParsedToken } from '@/lib//parser/parser';
+import { ARIBB24Parser, ARIBB24CharacterParsedToken, ARIBB24ParserOption, ARIBB24ParserState, ARIBB24ParserPositionedState, initialState, ARIBB24_CHARACTER_SIZE, ARIBB24ClearScreenParsedToken, ARIBB24DRCSParsedToken } from '@/lib//parser/parser';
 import { replaceDRCS } from '@/lib/tokenizer/b24/tokenizer';
 import { ARIBB24ActivePositionBackwardToken, ARIBB24ActivePositionDownToken, ARIBB24ActivePositionForwardToken, ARIBB24ActivePositionReturnToken, ARIBB24ActivePositionSetToken, ARIBB24ActivePositionUpToken, ARIBB24BlackForegroundToken, ARIBB24BlueForegroundToken, ARIBB24CharacterCompositionDotDesignationToken, ARIBB24CharacterSizeControlToken, ARIBB24CharacterSizeControlType, ARIBB24CharacterToken, ARIBB24ClearScreenToken, ARIBB24ColorControlBackgroundToken, ARIBB24ColorControlForegroundToken, ARIBB24ColorControlHalfBackgroundToken, ARIBB24ColorControlHalfForegroundToken, ARIBB24CyanForegroundToken, ARIBB24DRCSToken, ARIBB24FlashingControlToken, ARIBB24FlashingControlType, ARIBB24GreenForegroundToken, ARIBB24HilightingCharacterBlockToken, ARIBB24MagentaForegroundToken, ARIBB24MiddleSizeToken, ARIBB24NormalSizeToken, ARIBB24OrnamentControlHemmingToken, ARIBB24OrnamentControlNoneToken, ARIBB24PalletControlToken, ARIBB24RedForegroundToken, ARIBB24SetDisplayFormatToken, ARIBB24SetDisplayPositionToken, ARIBB24SetHorizontalSpacingToken, ARIBB24SetVerticalSpacingToken, ARIBB24SetWritingFormatToken, ARIBB24SmallSizeToken, ARIBB24StartLiningToken, ARIBB24StopLiningToken, ARIBB24TimeControlWaitToken, ARIBB24WhiteForegroundToken, ARIBB24YellowForegroundToken } from '@/lib/tokenizer/token';
 import md5 from '@/util/md5';
@@ -13,7 +13,18 @@ const initialStateMagnificated = (state: typeof initialState, option: ARIBB24Par
     fontsize: [initialState.fontsize[0] * option.magnification, initialState.fontsize[1] * option.magnification],
     hspace: initialState.hspace * option.magnification,
     vspace: initialState.vspace * option.magnification,
-    position: [initialState.position[0] * option.magnification, initialState.position[1] * option.magnification],
+    position: initialState.position == null ? null : [initialState.position[0] * option.magnification, initialState.position[1] * option.magnification],
+  };
+}
+// 文字/DRCS トークンは描画時に SDP の左上 (1 行目) で座標が確定する
+const positionedStateMagnificated = (state: typeof initialState, option: ARIBB24ParserOption): ARIBB24ParserPositionedState => {
+  const magnificated = initialStateMagnificated(state, option);
+  return {
+    ... magnificated,
+    position: [
+      magnificated.margin[0],
+      magnificated.margin[1] + ARIBB24Parser.box(magnificated)[1] - 1 * option.magnification,
+    ],
   };
 }
 
@@ -30,7 +41,7 @@ describe("ARIB STD-B24 Parser", () => {
     const parser = new ARIBB24Parser(initialState, option);
 
     expect(parser.parseToken(ARIBB24CharacterToken.from('a'))).toStrictEqual([
-      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('a'), initialStateMagnificated(initialState, option), option),
+      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('a'), positionedStateMagnificated(initialState, option), option),
     ]);
   });
 
@@ -39,7 +50,7 @@ describe("ARIB STD-B24 Parser", () => {
     const parser = new ARIBB24Parser(initialState, option);
 
     expect(parser.parseToken(ARIBB24CharacterToken.from('あ'))).toStrictEqual([
-      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('あ'), initialStateMagnificated(initialState, option), option),
+      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('あ'), positionedStateMagnificated(initialState, option), option),
     ]);
   });
 
@@ -48,7 +59,7 @@ describe("ARIB STD-B24 Parser", () => {
     const parser = new ARIBB24Parser(initialState, option);
 
     expect(parser.parseToken(ARIBB24CharacterToken.from('𠮟'))).toStrictEqual([
-      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('𠮟'), initialStateMagnificated(initialState, option), option),
+      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('𠮟'), positionedStateMagnificated(initialState, option), option),
     ]);
   });
 
@@ -57,7 +68,7 @@ describe("ARIB STD-B24 Parser", () => {
     const parser = new ARIBB24Parser(initialState, option);
 
     expect(parser.parseToken(ARIBB24CharacterToken.from('👨‍👩'))).toStrictEqual([
-      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('👨‍👩'), initialStateMagnificated(initialState, option), option),
+      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('👨‍👩'), positionedStateMagnificated(initialState, option), option),
     ]);
   });
 
@@ -72,7 +83,7 @@ describe("ARIB STD-B24 Parser", () => {
     const parser = new ARIBB24Parser(initialState, option);
 
     expect(parser.parseToken(ARIBB24DRCSToken.from(width, height, depth, Uint8Array.from(binary).buffer))).toStrictEqual([
-      ARIBB24DRCSParsedToken.from(ARIBB24DRCSToken.from(width, height, depth, Uint8Array.from(binary).buffer), initialStateMagnificated(initialState, option), option),
+      ARIBB24DRCSParsedToken.from(ARIBB24DRCSToken.from(width, height, depth, Uint8Array.from(binary).buffer), positionedStateMagnificated(initialState, option), option),
     ]);
   });
 
@@ -87,8 +98,8 @@ describe("ARIB STD-B24 Parser", () => {
     const parser = new ARIBB24Parser(initialState, option);
 
     expect(parser.parseToken(ARIBB24DRCSToken.from(width, height, depth, Uint8Array.from(binary).buffer, '\u3099'))).toStrictEqual([
-      ARIBB24DRCSParsedToken.from(ARIBB24DRCSToken.from(width, height, depth, Uint8Array.from(binary).buffer), initialStateMagnificated(initialState, option), option),
-      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('　\u3099', true), initialStateMagnificated(initialState, option), option),
+      ARIBB24DRCSParsedToken.from(ARIBB24DRCSToken.from(width, height, depth, Uint8Array.from(binary).buffer), positionedStateMagnificated(initialState, option), option),
+      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('　\u3099', true), positionedStateMagnificated(initialState, option), option),
     ]);
   });
 
@@ -104,7 +115,7 @@ describe("ARIB STD-B24 Parser", () => {
     const parser = new ARIBB24Parser(initialState, option);
 
     expect(parser.parse(replaceDRCS([ARIBB24DRCSToken.from(width, height, depth, Uint8Array.from(binary).buffer, '\u3099')], replace))).toStrictEqual([
-      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('〓\u3099'), initialStateMagnificated(initialState, option), option),
+      ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('〓\u3099'), positionedStateMagnificated(initialState, option), option),
     ]);
   });
 

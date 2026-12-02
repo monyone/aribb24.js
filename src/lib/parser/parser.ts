@@ -36,7 +36,7 @@ export type ARIBB24ParserState = {
   hspace: number;
   vspace: number;
   // render
-  position: [number, number],
+  position: [number, number] | null, // Plane からみた座標系
   size: (typeof ARIBB24_CHARACTER_SIZE)[keyof typeof ARIBB24_CHARACTER_SIZE];
   // color
   pallet: number;
@@ -52,6 +52,7 @@ export type ARIBB24ParserState = {
   // time
   elapsed_time: number;
 };
+export type ARIBB24ParserPositionedState = ARIBB24ParserState & { position: [number, number] };
 
 export type ARIBB24ParserOption = {
   magnification: number;
@@ -74,7 +75,7 @@ export const initialState: Readonly<ARIBB24ParserState> = {
   hspace: 4,
   vspace: 24,
   // pos
-  position: [0, 59],
+  position: null,
   // size
   size: ARIBB24_CHARACTER_SIZE.Normal,
   // color
@@ -92,12 +93,12 @@ export const initialState: Readonly<ARIBB24ParserState> = {
   elapsed_time: 0,
 } as const;
 
-export type ARIBB24CommonParsedToken = {
-  state: ARIBB24ParserState;
+export type ARIBB24CommonParsedToken<State extends ARIBB24ParserState> = {
+  state: State;
   option: ARIBB24ParserOption;
 }
 
-export type ARIBB24ClearScreenParsedToken = ARIBB24CommonParsedToken & {
+export type ARIBB24ClearScreenParsedToken = ARIBB24CommonParsedToken<ARIBB24ParserState> & {
   tag: 'ClearScreen';
   time: number;
 };
@@ -111,11 +112,11 @@ export const ARIBB24ClearScreenParsedToken = {
     };
   }
 }
-export type ARIBB24CharacterParsedToken = ARIBB24CommonParsedToken & Omit<ARIBB24CharacterToken, 'tag'> & {
+export type ARIBB24CharacterParsedToken = ARIBB24CommonParsedToken<ARIBB24ParserPositionedState> & Omit<ARIBB24CharacterToken, 'tag'> & {
   tag: 'Character'
 };
 export const ARIBB24CharacterParsedToken = {
-  from({ character, non_spacing }: Omit<ARIBB24CharacterToken, 'tag'>, state: ARIBB24ParserState, option: ARIBB24ParserOption): ARIBB24CharacterParsedToken {
+  from({ character, non_spacing }: Omit<ARIBB24CharacterToken, 'tag'>, state: ARIBB24ParserPositionedState, option: ARIBB24ParserOption): ARIBB24CharacterParsedToken {
     return {
       tag: 'Character',
       state: structuredClone(state),
@@ -125,11 +126,11 @@ export const ARIBB24CharacterParsedToken = {
     };
   }
 }
-export type ARIBB24DRCSParsedToken = ARIBB24CommonParsedToken & Omit<ARIBB24DRCSToken, 'tag' | 'combining'> & {
+export type ARIBB24DRCSParsedToken = ARIBB24CommonParsedToken<ARIBB24ParserPositionedState> & Omit<ARIBB24DRCSToken, 'tag' | 'combining'> & {
   tag: 'DRCS';
 };
 export const ARIBB24DRCSParsedToken = {
-  from({ width, height, depth, binary }: ARIBB24DRCSToken, state: ARIBB24ParserState, option: ARIBB24ParserOption): ARIBB24DRCSParsedToken {
+  from({ width, height, depth, binary }: ARIBB24DRCSToken, state: ARIBB24ParserPositionedState, option: ARIBB24ParserOption): ARIBB24DRCSParsedToken {
     return {
       tag: 'DRCS',
       state: structuredClone(state),
@@ -141,7 +142,7 @@ export const ARIBB24DRCSParsedToken = {
     };
   }
 }
-export type ARIBB24BitmapParsedToken = ARIBB24CommonParsedToken & Omit<ARIBB24BitmapToken, 'tag'> & {
+export type ARIBB24BitmapParsedToken = ARIBB24CommonParsedToken<ARIBB24ParserState> & Omit<ARIBB24BitmapToken, 'tag'> & {
   tag: 'Bitmap';
 };
 export type ARIBB24BitmapParsedTokenDataURLResult = {
@@ -251,7 +252,9 @@ export class ARIBB24Parser {
     this.state.fontsize = [this.state.fontsize[0] * this.option.magnification, this.state.fontsize[1] * this.option.magnification];
     this.state.hspace = this.state.hspace * this.option.magnification;
     this.state.vspace = this.state.vspace * this.option.magnification;
-    this.state.position = [this.state.position[0] * this.option.magnification, this.state.position[1] * this.option.magnification];
+    if (this.state.position) {
+      this.state.position = [this.state.position[0] * this.option.magnification, this.state.position[1] * this.option.magnification];
+    }
   }
 
   public static box(state: ARIBB24ParserState): [number, number] {
@@ -270,37 +273,56 @@ export class ARIBB24Parser {
     return ARIBB24_CHARACTER_SIZE_MAP.get(state.size)!;
   }
 
+  private ensure_position(): ARIBB24ParserPositionedState {
+    if (this.state.position == null) {
+      // 初期座標を SDP を考慮した位置 に強制的に指定する
+      // MEMO: なんでこんなことするのかというと、以下の理由から
+      // - 位置移動せずに文字を描画する (描画前の SDP から描画)
+      // - 位置移動して、SDP/SWF を変化させずに描画 (位置移動した結果を用いる)
+      // - 位置移動して、都度 SDP を変更し文字を描画する
+      // なので、相対移動や文字の描画前に遅延計算して座標系を確定させる
+      const ox = this.state.margin[0];
+      const oy = this.state.margin[1] + ARIBB24Parser.box(this.state)[1] - 1 * this.option.magnification;
+      this.move_absolute_dot(ox, oy);
+    }
+    return this.state as ARIBB24ParserPositionedState;
+  }
+
   private move_absolute_dot(x: number, y: number) {
-    this.state.position[0] = x - this.state.margin[0];
-    this.state.position[1] = y - this.state.margin[1];
+    this.state.position = [x, y];
   }
 
   private move_absolute_pos(x: number, y: number) {
-    this.state.position[0] = x * ARIBB24Parser.box(this.state)[0];
-    this.state.position[1] = (y + 1) * ARIBB24Parser.box(this.state)[1] - 1 * this.option.magnification;
+    const dx = this.state.margin[0] + (x + 0) * ARIBB24Parser.box(this.state)[0];
+    const dy = this.state.margin[1] + (y + 1) * ARIBB24Parser.box(this.state)[1] - 1 * this.option.magnification;
+    this.state.position = [dx, dy];
   }
 
   private move_newline() {
-    this.state.position[0] = 0;
+    this.ensure_position();
+    this.state.position![0] = this.state.margin[0];
     this.move_relative_pos(0, 1);
   }
 
   private move_relative_pos(x: number, y: number) {
+    this.ensure_position();
+    const position = structuredClone(this.state.position!);
     { // x
-      this.state.position[0] += ARIBB24Parser.box(this.state)[0] * x;
+      position[0] += ARIBB24Parser.box(this.state)[0] * x;
       // 幅 0 で除算するケースが敵対的に入れられるかもしれないので、その場合は無限にして折り返さない
       const denominator = this.state.area[0] !== 0 ? this.state.area[0] : Number.POSITIVE_INFINITY;
-      const times = Math.floor(this.state.position[0] / denominator);
-      this.state.position[0] -= times * this.state.area[0];
+      const times = Math.floor((position[0] - this.state.margin[0]) / denominator);
+      position[0] -= times * this.state.area[0];
       y += times;
     }
     { // y
-      this.state.position[1] += ARIBB24Parser.box(this.state)[1] * y;
+      position[1] += ARIBB24Parser.box(this.state)[1] * y;
       // 高さ 0 で除算するケースが敵対的に入れられるかもしれないので、その場合は無限にして折り返さない
       const denominator = this.state.area[1] !== 0 ? this.state.area[1] : Number.POSITIVE_INFINITY;
-      const times = Math.floor(this.state.position[1] / denominator);
-      this.state.position[1] -= times * this.state.area[1];
+      const times = Math.floor((position[1] - this.state.margin[1]) / denominator);
+      position[1] -= times * this.state.area[1];
     }
+    this.state.position = position;
   }
 
   public currentState(): ARIBB24ParserState {
@@ -316,18 +338,18 @@ export class ARIBB24Parser {
       // character
       case 'Character':
         if (!token.non_spacing) {
-          const result = [ARIBB24CharacterParsedToken.from(token, this.state, this.option), ... this.non_spacings];
+          const result = [ARIBB24CharacterParsedToken.from(token, this.ensure_position(), this.option), ... this.non_spacings];
           this.non_spacings = [];
           this.move_relative_pos(1, 0);
           return result;
         } else {
-          this.non_spacings.push(ARIBB24CharacterParsedToken.from(token, this.state, this.option));
+          this.non_spacings.push(ARIBB24CharacterParsedToken.from(token, this.ensure_position(), this.option));
         }
         break;
       case 'DRCS': {
         const result = [
-          ARIBB24DRCSParsedToken.from(token, this.state, this.option),
-          ... (token.combining === '' ? [] : [ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('　' + token.combining, true), this.state, this.option)]),
+          ARIBB24DRCSParsedToken.from(token, this.ensure_position(), this.option),
+          ... (token.combining === '' ? [] : [ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('　' + token.combining, true), this.ensure_position(), this.option)]),
           ... this.non_spacings
         ];
         this.non_spacings = [];
@@ -335,7 +357,7 @@ export class ARIBB24Parser {
         return result;
       }
       case 'Space': {
-        const result = [ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('　'), this.state, this.option), ... this.non_spacings];
+        const result = [ARIBB24CharacterParsedToken.from(ARIBB24CharacterToken.from('　'), this.ensure_position(), this.option), ... this.non_spacings];
         this.non_spacings = [];
         this.move_relative_pos(1, 0);
         return result;

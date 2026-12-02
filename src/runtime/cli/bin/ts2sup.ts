@@ -25,10 +25,15 @@ const generate = (pts: number, dts: number, tokens: ARIBB24ParsedToken[],  plane
       elapsed_time = token.time;
       continue;
     }
-    sx = Math.min(sx, token.state.margin[0] + token.state.position[0]);
-    sy = Math.min(sy, token.state.margin[1] + token.state.position[1] - ARIBB24Parser.box(token.state)[1]);
-    dx = Math.max(dx, token.state.margin[0] + token.state.position[0] + ARIBB24Parser.box(token.state)[0]);
-    dy = Math.max(dy, token.state.margin[1] + token.state.position[1]);
+
+    // 今のところ文字スーパーを描画しないので Bitmap は非対応
+    // Bitmap は共通ロジックにないので、追加するなら別途考える
+    if (token.tag === 'Bitmap') { continue; }
+
+    sx = Math.min(sx, token.state.position[0]);
+    sy = Math.min(sy, token.state.position[1] - ARIBB24Parser.box(token.state)[1]);
+    dx = Math.max(dx, token.state.position[0] + ARIBB24Parser.box(token.state)[0]);
+    dy = Math.max(dy, token.state.position[1]);
     background_codes.add(option.color.background ? namedcolor.get(option.color.background) ?? option.color.background : colortable[token.state.background]);
     if (token.state.ornament != null) {
       background_codes.add(option.color.stroke ? namedcolor.get(option.color.stroke) ?? option.color.stroke : colortable[token.state.ornament]);
