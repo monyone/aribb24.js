@@ -76,7 +76,7 @@ export default (tokens: ARIBB24ParsedToken[], info: CaptionAssociationInformatio
       const rx = region.position[0] + region.area[0];
       const ry = region.position[1];
       const tx = character.state.position[0];
-      const ty = character.state.position[1] + 1 - ARIBB24Parser.box(character.state)[1];
+      const ty = character.state.position[1] + character.option.magnification - ARIBB24Parser.box(character.state)[1];
       return rx == tx && ry == ty;
     });
 
@@ -87,7 +87,7 @@ export default (tokens: ARIBB24ParsedToken[], info: CaptionAssociationInformatio
       regions.push({
         plane: [... character.state.plane],
         margin: [... character.state.margin],
-        position: [character.state.position[0], character.state.position[1] - (ARIBB24Parser.box(character.state)[1] - 1)],
+        position: [character.state.position[0], character.state.position[1] - (ARIBB24Parser.box(character.state)[1] - character.option.magnification)],
         area: [ARIBB24Parser.box(character.state)[0], ARIBB24Parser.box(character.state)[1]],
         size: charsize_normalize(character.state.size),
         fontsize: character.state.fontsize,

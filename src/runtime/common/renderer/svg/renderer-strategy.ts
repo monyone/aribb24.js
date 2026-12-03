@@ -148,8 +148,8 @@ const retriveDecorationSVGPathElement = (token: ARIBB24CharacterParsedToken | AR
   const { state, option } = token;
 
   const foreground = rendererOption.color.foreground ?? colortable[state.foreground];
-  const x = (state.position[0] + 0) +                           0;
-  const y = (state.position[1] + 1) - ARIBB24Parser.box(state)[1];
+  const x = (state.position[0] +                    0) +                           0;
+  const y = (state.position[1] + option.magnification) - ARIBB24Parser.box(state)[1];
 
   let path = '';
 
@@ -203,10 +203,10 @@ const retriveFlashingAnimateElement = (token: ARIBB24CharacterParsedToken | ARIB
 }
 
 const retriveBackroundPathString = (token: ARIBB24CharacterParsedToken | ARIBB24DRCSParsedToken, info: CaptionAssociationInformation, rendererOption: SVGRendererOption): [string, String] => {
-  const { state } = token;
+  const { state, option } = token;
   const color = rendererOption.color.background ?? colortable[state.background];
-  const origin_x = Math.floor((state.position[0] + 0) +                           0);
-  const origin_y = Math.floor((state.position[1] + 1) - ARIBB24Parser.box(state)[1]);
+  const origin_x = Math.floor((state.position[0] +                    0) +                           0);
+  const origin_y = Math.floor((state.position[1] + option.magnification) - ARIBB24Parser.box(state)[1]);
 
   return [color, `M ${origin_x} ${origin_y} h ${ARIBB24Parser.box(state)[0]} v ${ARIBB24Parser.box(state)[1]} H ${origin_x} Z`];
 }
@@ -219,8 +219,8 @@ const retriveCharacterSVGTextElement = (token: ARIBB24CharacterParsedToken, info
   const has_halfwidth =  halfwidth.has(key);
   const character = replace_halfwidth && has_halfwidth ? halfwidth.get(key)! : key;
 
-  const center_x = Math.floor((state.position[0] + 0) + ARIBB24Parser.box(state)[0] / 2);
-  const center_y = Math.floor((state.position[1] + 1) - ARIBB24Parser.box(state)[1] / 2);
+  const center_x = Math.floor((state.position[0] +                    0) + ARIBB24Parser.box(state)[0] / 2);
+  const center_y = Math.floor((state.position[1] + option.magnification) - ARIBB24Parser.box(state)[1] / 2);
   const scale_x = ARIBB24Parser.scale(state)[0];
   const scale_y = ARIBB24Parser.scale(state)[1];
 
@@ -258,8 +258,8 @@ const retriveDRCSSVGPathElement = (token: ARIBB24DRCSParsedToken, info: CaptionA
   const orn = stroke ?? (state.ornament != null ? colortable[state.ornament] : null);
   const foreground = rendererOption.color.foreground ?? colortable[state.foreground];
 
-  const start_x = state.position[0] + (0 -                           0 + ARIBB24Parser.offset(state)[0]);
-  const start_y = state.position[1] + (1 - ARIBB24Parser.box(state)[1] + ARIBB24Parser.offset(state)[1]);
+  const start_x = state.position[0] +                    (0 -                           0 + ARIBB24Parser.offset(state)[0]);
+  const start_y = state.position[1] + (option.magnification - ARIBB24Parser.box(state)[1] + ARIBB24Parser.offset(state)[1]);
 
   let path = '';
   for (let dy = 0; dy < height; dy++) {

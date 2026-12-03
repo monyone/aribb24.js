@@ -31,9 +31,9 @@ const generate = (pts: number, dts: number, tokens: ARIBB24ParsedToken[],  plane
     if (token.tag === 'Bitmap') { continue; }
 
     sx = Math.min(sx, token.state.position[0]);
-    sy = Math.min(sy, token.state.position[1] - ARIBB24Parser.box(token.state)[1]);
+    sy = Math.min(sy, token.state.position[1] + token.option.magnification - ARIBB24Parser.box(token.state)[1]);
     dx = Math.max(dx, token.state.position[0] + ARIBB24Parser.box(token.state)[0]);
-    dy = Math.max(dy, token.state.position[1]);
+    dy = Math.max(dy, token.state.position[1] + token.option.magnification);
     background_codes.add(option.color.background ? namedcolor.get(option.color.background) ?? option.color.background : colortable[token.state.background]);
     if (token.state.ornament != null) {
       background_codes.add(option.color.stroke ? namedcolor.get(option.color.stroke) ?? option.color.stroke : colortable[token.state.ornament]);

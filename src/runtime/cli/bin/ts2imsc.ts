@@ -70,9 +70,9 @@ const imageByCanvas = (begin: number, end: number, id: string, tokens: ARIBB24Pa
     if (token.tag === 'Bitmap') { continue; }
 
     sx = Math.min(sx, token.state.position[0]);
-    sy = Math.min(sy, token.state.position[1] - ARIBB24Parser.box(token.state)[1]);
+    sy = Math.min(sy, token.state.position[1] + token.option.magnification - ARIBB24Parser.box(token.state)[1]);
     dx = Math.max(dx, token.state.position[0] + ARIBB24Parser.box(token.state)[0]);
-    dy = Math.max(dy, token.state.position[1]);
+    dy = Math.max(dy, token.state.position[1] + token.option.magnification);
     found = true;
   }
   if (!found) { return null; }
@@ -127,9 +127,9 @@ const imageBySVG = (begin: number, end: number, id: string, tokens: ARIBB24Parse
     if (token.tag === 'Bitmap') { continue; }
 
     sx = Math.min(sx, token.state.position[0] + 0);
-    sy = Math.min(sy, token.state.position[1] + 1 - ARIBB24Parser.box(token.state)[1]);
+    sy = Math.min(sy, token.state.position[1] + token.option.magnification - ARIBB24Parser.box(token.state)[1]);
     dx = Math.max(dx, token.state.position[0] + 0 + ARIBB24Parser.box(token.state)[0]);
-    dy = Math.max(dy, token.state.position[1] + 1);
+    dy = Math.max(dy, token.state.position[1] + token.option.magnification);
     found = true;
   }
   if (!found) { return null; }
