@@ -307,20 +307,24 @@ export class ARIBB24Parser {
   private move_relative_pos(x: number, y: number) {
     this.ensure_position();
     const position = structuredClone(this.state.position!);
-    { // x
+    if (x !== 0) { // x
       position[0] += ARIBB24Parser.box(this.state)[0] * x;
       // 幅 0 で除算するケースが敵対的に入れられるかもしれないので、その場合は無限にして折り返さない
       const denominator = this.state.area[0] !== 0 ? this.state.area[0] : Number.POSITIVE_INFINITY;
       const times = Math.floor((position[0] - this.state.margin[0]) / denominator);
-      position[0] -= times * this.state.area[0];
-      y += times;
+      if (Math.sign(x) === Math.sign(times)) { // 移動方向と同じ方向にオーバーしたか?
+        position[0] -= times * this.state.area[0];
+        y += times;
+      }
     }
-    { // y
+    if (y !== 0) { // y
       position[1] += ARIBB24Parser.box(this.state)[1] * y;
       // 高さ 0 で除算するケースが敵対的に入れられるかもしれないので、その場合は無限にして折り返さない
       const denominator = this.state.area[1] !== 0 ? this.state.area[1] : Number.POSITIVE_INFINITY;
       const times = Math.floor((position[1] - this.state.margin[1]) / denominator);
-      position[1] -= times * this.state.area[1];
+      if (Math.sign(y) === Math.sign(times)) { // 移動方向と同じ方向にオーバーしたか?
+        position[1] -= times * this.state.area[1];
+      }
     }
     this.state.position = position;
   }
